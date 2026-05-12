@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import crypto from "crypto";
 
 const ADMIN_SESSION_COOKIE = "admin_session";
-const SESSION_TOKEN_VALUE = "authenticated";
+const SESSION_MAX_AGE_MS = 60 * 60 * 8 * 1000; // 8 hours in milliseconds
+
+// In-memory store of active session tokens with creation timestamps
+const activeSessions = new Map<string, number>();
+
+/**
+ * Remove expired sessions from the active sessions map.
+ */
+function cleanExpiredSessions(): void {
+  const now = Date.now();
+  for (const [token, createdAt] of activeSessions) {
+    if (now - createdAt > SESSION_MAX_AGE_MS) {
+      activeSessions.delete(token);
+    }
+  }
+}
 
 /**
  * Verify admin API key from Authorization header.
@@ -25,11 +41,24 @@ export function verifyAdminApiKey(request: NextRequest): boolean {
 
 /**
  * Check if the request has a valid admin session cookie.
- * Used as a fallback for browser-based admin panel requests.
+ * Validates that the cookie value exists in the active sessions map.
  */
 export function hasAdminSessionCookie(request: NextRequest): boolean {
   const sessionCookie = request.cookies.get(ADMIN_SESSION_COOKIE);
-  return sessionCookie?.value === SESSION_TOKEN_VALUE;
+  if (!sessionCookie?.value) return false;
+
+  cleanExpiredSessions();
+
+  const createdAt = activeSessions.get(sessionCookie.value);
+  if (createdAt === undefined) return false;
+
+  // Check if the session has expired
+  if (Date.now() - createdAt > SESSION_MAX_AGE_MS) {
+    activeSessions.delete(sessionCookie.value);
+    return false;
+  }
+
+  return true;
 }
 
 /**
@@ -51,20 +80,36 @@ export function unauthorizedResponse(): NextResponse {
 }
 
 /**
- * Validate admin password for login.
+ * Validate admin password for login using timing-safe comparison.
  */
 export function validateAdminPassword(password: string): boolean {
   const adminPassword = process.env.ADMIN_PASSWORD;
   if (!adminPassword) return false;
-  return password === adminPassword;
+
+  // Pad both strings to the same length for timing-safe comparison
+  const maxLength = Math.max(password.length, adminPassword.length);
+  const paddedInput = Buffer.alloc(maxLength, 0);
+  const paddedStored = Buffer.alloc(maxLength, 0);
+  paddedInput.write(password);
+  paddedStored.write(adminPassword);
+
+  return (
+    password.length === adminPassword.length &&
+    crypto.timingSafeEqual(paddedInput, paddedStored)
+  );
 }
 
 /**
- * Set the admin session cookie on a response.
+ * Generate a new session token and set it as a cookie.
  */
 export async function setAdminSessionCookie(): Promise<void> {
+  const token = crypto.randomBytes(32).toString("hex");
+
+  cleanExpiredSessions();
+  activeSessions.set(token, Date.now());
+
   const cookieStore = await cookies();
-  cookieStore.set(ADMIN_SESSION_COOKIE, SESSION_TOKEN_VALUE, {
+  cookieStore.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -74,9 +119,15 @@ export async function setAdminSessionCookie(): Promise<void> {
 }
 
 /**
- * Clear the admin session cookie.
+ * Clear the admin session cookie and invalidate the token.
  */
 export async function clearAdminSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(ADMIN_SESSION_COOKIE);
+
+  if (sessionCookie?.value) {
+    activeSessions.delete(sessionCookie.value);
+  }
+
   cookieStore.delete(ADMIN_SESSION_COOKIE);
 }
