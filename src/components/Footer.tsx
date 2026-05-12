@@ -20,6 +20,16 @@ export default function Footer() {
           <span className="text-sm text-gray-500">Till: 8396206</span>
         </div>
       </div>
+      <div className="max-w-6xl mx-auto mt-4 text-center">
+        <a
+          href="https://wa.me/254717702563"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-gray-400 hover:text-safaricom-green transition-colors font-bold"
+        >
+          made wt &#x2764;&#xFE0F; by: P.o.Riot&#x1F344;
+        </a>
+      </div>
     </footer>
   );
 }
