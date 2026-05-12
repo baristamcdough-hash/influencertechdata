@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import axios from "axios";
 import { Bundle } from "@/lib/bundles";
 import LoadingSpinner from "./LoadingSpinner";
 import SuccessAnimation from "./SuccessAnimation";
@@ -20,6 +21,31 @@ export default function PaymentButton({
 }: PaymentButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const pollTransactionStatus = async (transactionId: string) => {
+    const maxAttempts = 30;
+    const interval = 3000;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, interval));
+
+      try {
+        const res = await axios.get(`/api/transactions/${transactionId}`);
+        const { transaction } = res.data;
+
+        if (transaction.status === "success") {
+          return "success";
+        }
+        if (transaction.status === "failed") {
+          return "failed";
+        }
+      } catch {
+        // Continue polling on error
+      }
+    }
+    return "timeout";
+  };
 
   const handlePayment = async () => {
     if (!selectedBundle) return;
@@ -27,22 +53,35 @@ export default function PaymentButton({
 
     setIsLoading(true);
     setIsSuccess(false);
+    setError(null);
 
     try {
-      // Simulate STK push API call
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const response = await axios.post("/api/mpesa/stkpush", {
+        phone,
+        giftPhone: giftPhone || undefined,
+        bundleId: selectedBundle.id,
+      });
 
-      // In production, this would call:
-      // const response = await axios.post("/api/mpesa/stkpush", {
-      //   phone,
-      //   giftPhone,
-      //   amount: selectedBundle.price,
-      //   bundleId: selectedBundle.id,
-      // });
+      if (response.data.success) {
+        // Poll for transaction status
+        const status = await pollTransactionStatus(response.data.transactionId);
 
-      setIsSuccess(true);
-    } catch {
-      // Error handling would go here
+        if (status === "success") {
+          setIsSuccess(true);
+        } else if (status === "failed") {
+          setError("Payment failed. Please try again.");
+        } else {
+          setError("Payment timed out. Check your M-Pesa messages.");
+        }
+      } else {
+        setError(response.data.error || "Failed to initiate payment.");
+      }
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.data?.error) {
+        setError(err.response.data.error);
+      } else {
+        setError("Failed to initiate payment. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -52,6 +91,9 @@ export default function PaymentButton({
     return (
       <div className="mt-6">
         <LoadingSpinner />
+        <p className="text-center text-sm text-gray-400 mt-2">
+          Check your phone for the M-Pesa prompt...
+        </p>
       </div>
     );
   }
@@ -66,6 +108,11 @@ export default function PaymentButton({
 
   return (
     <div className="mt-6">
+      {error && (
+        <div className="mb-3 p-3 rounded-lg bg-red-500/20 border border-red-500/30 text-red-400 text-sm">
+          {error}
+        </div>
+      )}
       <button
         onClick={handlePayment}
         disabled={!selectedBundle}

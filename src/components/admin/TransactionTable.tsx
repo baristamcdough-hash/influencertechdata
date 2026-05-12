@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+
+interface Transaction {
+  id: string;
+  phoneNumber: string;
+  targetNumber: string;
+  amount: number;
+  bundleType: string;
+  bundleOffer: string;
+  status: "pending" | "success" | "failed";
+  createdAt: string;
+}
+
+export default function TransactionTable() {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchTransactions = useCallback(() => {
+    let cancelled = false;
+    fetch("/api/transactions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) {
+          setTransactions(data.transactions || []);
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to fetch transactions:", error);
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const cleanup = fetchTransactions();
+    const interval = setInterval(fetchTransactions, 5000);
+    return () => {
+      cleanup();
+      clearInterval(interval);
+    };
+  }, [fetchTransactions]);
+
+  const getStatusBadge = (status: string) => {
+    const styles: Record<string, string> = {
+      success: "bg-green-500/20 text-green-400 border border-green-500/30",
+      failed: "bg-red-500/20 text-red-400 border border-red-500/30",
+      pending: "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30",
+    };
+    return styles[status] || styles.pending;
+  };
+
+  if (loading) {
+    return (
+      <div className="glass rounded-xl p-6">
+        <p className="text-gray-400">Loading transactions...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="glass rounded-xl overflow-hidden">
+      <div className="p-4 border-b border-white/10">
+        <h2 className="text-lg font-semibold text-white">Transaction Log</h2>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-white/10 text-gray-400">
+              <th className="px-4 py-3 text-left">Date</th>
+              <th className="px-4 py-3 text-left">Phone</th>
+              <th className="px-4 py-3 text-left">Amount</th>
+              <th className="px-4 py-3 text-left">Bundle</th>
+              <th className="px-4 py-3 text-left">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {transactions.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                  No transactions yet.
+                </td>
+              </tr>
+            ) : (
+              transactions.map((txn) => (
+                <tr
+                  key={txn.id}
+                  className="border-b border-white/5 hover:bg-white/5"
+                >
+                  <td className="px-4 py-3 text-gray-300">
+                    {new Date(txn.createdAt).toLocaleString("en-KE", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </td>
+                  <td className="px-4 py-3 text-gray-300">{txn.targetNumber}</td>
+                  <td className="px-4 py-3 text-white font-medium">
+                    KSh {txn.amount}
+                  </td>
+                  <td className="px-4 py-3 text-gray-300">{txn.bundleOffer}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-block px-2 py-1 rounded-full text-xs font-medium capitalize ${getStatusBadge(txn.status)}`}
+                    >
+                      {txn.status}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
