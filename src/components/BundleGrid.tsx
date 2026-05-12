@@ -1,6 +1,7 @@
 "use client";
 
-import { Bundle, getBundlesByCategory } from "@/lib/bundles";
+import { useState, useEffect } from "react";
+import { Bundle, getBundlesByCategory, CategoryGroup } from "@/lib/bundles";
 import BundleCard from "./BundleCard";
 
 interface BundleGridProps {
@@ -9,7 +10,11 @@ interface BundleGridProps {
 }
 
 export default function BundleGrid({ selectedBundle, onSelect }: BundleGridProps) {
-  const categories = getBundlesByCategory();
+  const [categories, setCategories] = useState<CategoryGroup[]>([]);
+
+  useEffect(() => {
+    setCategories(getBundlesByCategory());
+  }, []);
 
   return (
     <div id="bundles" className="space-y-6">

@@ -39,6 +39,9 @@ export default function BundleCard({ bundle, isSelected, onSelect }: BundleCardP
           KSh {bundle.price}
         </span>
         <span className="text-xs text-gray-400">{bundle.duration}</span>
+        {bundle.description && (
+          <span className="text-xs text-gray-500 mt-1">{bundle.description}</span>
+        )}
       </div>
     </button>
   );

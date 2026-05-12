@@ -4,6 +4,7 @@ export interface Bundle {
   offer: string;
   price: number;
   duration: string;
+  description?: string;
 }
 
 export const bundles: Bundle[] = [
@@ -42,23 +43,38 @@ export interface CategoryGroup {
   bundles: Bundle[];
 }
 
+export function getBundles(): Bundle[] {
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem("itd_custom_bundles");
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch {
+        // fall through to defaults
+      }
+    }
+  }
+  return bundles;
+}
+
 export function getBundlesByCategory(): CategoryGroup[] {
+  const allBundles = getBundles();
   return [
     {
       name: "Data Bundles - Buy Once Daily",
-      bundles: bundles.filter((b) => b.category === "data-once"),
+      bundles: allBundles.filter((b) => b.category === "data-once"),
     },
     {
       name: "Buy Many Times Offers",
-      bundles: bundles.filter((b) => b.category === "buy-many"),
+      bundles: allBundles.filter((b) => b.category === "buy-many"),
     },
     {
       name: "SMS Offers",
-      bundles: bundles.filter((b) => b.category === "sms"),
+      bundles: allBundles.filter((b) => b.category === "sms"),
     },
     {
       name: "Minutes Offers",
-      bundles: bundles.filter((b) => b.category === "minutes"),
+      bundles: allBundles.filter((b) => b.category === "minutes"),
     },
   ];
 }
