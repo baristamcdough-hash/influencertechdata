@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { API_BASE_URL } from "@/lib/config";
+
+const AUTH_STORAGE_KEY = "itd_admin_auth";
 
 export default function AdminLayout({
   children,
@@ -10,54 +13,53 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isChecking, setIsChecking] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem(AUTH_STORAGE_KEY) === "true";
+    }
+    return false;
+  });
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
-  // Check for existing session on mount
-  useEffect(() => {
-    fetch("/api/admin/analytics", { credentials: "same-origin" })
-      .then((res) => {
-        if (res.ok) {
-          setIsAuthenticated(true);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setIsChecking(false));
-  }, []);
+  // No effect needed - state is initialized from localStorage directly
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
 
-    try {
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-        credentials: "same-origin",
-      });
+    // If API_BASE_URL is configured, attempt real login
+    if (API_BASE_URL) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+          credentials: "same-origin",
+        });
 
-      if (res.ok) {
+        if (res.ok) {
+          localStorage.setItem(AUTH_STORAGE_KEY, "true");
+          setIsAuthenticated(true);
+          setPassword("");
+        } else {
+          const data = await res.json();
+          setAuthError(data.error || "Invalid password.");
+        }
+      } catch {
+        setAuthError("Login failed. Please try again.");
+      }
+    } else {
+      // Demo mode: allow hardcoded password when no backend is available
+      if (password === "admin") {
+        localStorage.setItem(AUTH_STORAGE_KEY, "true");
         setIsAuthenticated(true);
         setPassword("");
       } else {
-        const data = await res.json();
-        setAuthError(data.error || "Invalid password.");
+        setAuthError("Invalid password.");
       }
-    } catch {
-      setAuthError("Login failed. Please try again.");
     }
   };
-
-  if (isChecking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <p className="text-gray-400">Checking session...</p>
-      </div>
-    );
-  }
 
   if (!isAuthenticated) {
     return (

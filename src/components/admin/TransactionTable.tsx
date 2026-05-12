@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { API_BASE_URL } from "@/lib/config";
 
 interface Transaction {
   id: string;
@@ -20,7 +21,7 @@ export default function TransactionTable() {
 
   const fetchTransactions = useCallback(() => {
     let cancelled = false;
-    fetch("/api/transactions")
+    fetch(`${API_BASE_URL}/api/transactions`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {

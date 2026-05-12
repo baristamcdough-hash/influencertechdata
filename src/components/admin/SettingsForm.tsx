@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { API_BASE_URL } from "@/lib/config";
 
 interface Settings {
   [key: string]: string;
@@ -18,7 +19,7 @@ export default function SettingsForm() {
 
   const fetchSettings = useCallback(() => {
     let cancelled = false;
-    fetch("/api/admin/settings")
+    fetch(`${API_BASE_URL}/api/admin/settings`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {
@@ -54,7 +55,7 @@ export default function SettingsForm() {
         }
       }
 
-      const res = await fetch("/api/admin/settings", {
+      const res = await fetch(`${API_BASE_URL}/api/admin/settings`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ updates }),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { API_BASE_URL } from "@/lib/config";
 
 interface Analytics {
   totalSalesToday: number;
@@ -14,7 +15,7 @@ export default function AnalyticsCards() {
 
   const fetchAnalytics = useCallback(() => {
     let cancelled = false;
-    fetch("/api/admin/analytics")
+    fetch(`${API_BASE_URL}/api/admin/analytics`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) setAnalytics(data);
