@@ -46,7 +46,7 @@ export default function GiftToggle({
           <input
             id="gift-phone"
             type="tel"
-            placeholder="0712345678"
+            placeholder="e.g. 0712345678 (Safaricom only)"
             value={giftPhone}
             onChange={(e) => onGiftPhoneChange(e.target.value)}
             className="w-full px-4 py-3 rounded-xl bg-deep-charcoal/50 border border-white/10 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-neon-accent/50 focus:border-neon-accent transition-all text-base"

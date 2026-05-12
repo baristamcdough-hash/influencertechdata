@@ -128,7 +128,8 @@ export default function PaymentButton({
       </button>
       {selectedBundle && phone && (
         <p className="text-xs text-gray-500 text-center mt-2">
-          STK push will be sent to {giftPhone || phone}
+          M-Pesa prompt will be sent to {phone}
+          {giftPhone && `. Bundle will be delivered to ${giftPhone}`}
         </p>
       )}
     </div>

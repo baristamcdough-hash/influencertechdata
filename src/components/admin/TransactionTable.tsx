@@ -10,6 +10,7 @@ interface Transaction {
   bundleType: string;
   bundleOffer: string;
   status: "pending" | "success" | "failed";
+  provisioningStatus?: "pending" | "provisioned" | "failed";
   createdAt: string;
 }
 
@@ -54,6 +55,16 @@ export default function TransactionTable() {
     return styles[status] || styles.pending;
   };
 
+  const getProvisioningBadge = (status?: string) => {
+    if (!status) return "";
+    const styles: Record<string, string> = {
+      provisioned: "bg-green-500/20 text-green-400 border border-green-500/30",
+      failed: "bg-red-500/20 text-red-400 border border-red-500/30",
+      pending: "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30",
+    };
+    return styles[status] || styles.pending;
+  };
+
   if (loading) {
     return (
       <div className="glass rounded-xl p-6">
@@ -75,13 +86,14 @@ export default function TransactionTable() {
               <th className="px-4 py-3 text-left">Phone</th>
               <th className="px-4 py-3 text-left">Amount</th>
               <th className="px-4 py-3 text-left">Bundle</th>
-              <th className="px-4 py-3 text-left">Status</th>
+              <th className="px-4 py-3 text-left">Payment</th>
+              <th className="px-4 py-3 text-left">Provisioning</th>
             </tr>
           </thead>
           <tbody>
             {transactions.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
                   No transactions yet.
                 </td>
               </tr>
@@ -108,6 +120,17 @@ export default function TransactionTable() {
                     >
                       {txn.status}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {txn.provisioningStatus ? (
+                      <span
+                        className={`inline-block px-2 py-1 rounded-full text-xs font-medium capitalize ${getProvisioningBadge(txn.provisioningStatus)}`}
+                      >
+                        {txn.provisioningStatus}
+                      </span>
+                    ) : (
+                      <span className="text-gray-600 text-xs">-</span>
+                    )}
                   </td>
                 </tr>
               ))

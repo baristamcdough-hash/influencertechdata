@@ -65,12 +65,15 @@ export default function HeroSection() {
           <input
             id="phone"
             type="tel"
-            placeholder="0712345678"
+            placeholder="e.g. 0712345678 (Safaricom only)"
             value={phone}
             onChange={(e) => handlePhoneChange(e.target.value)}
             className="w-full px-4 py-3 rounded-xl bg-deep-charcoal/50 border border-white/10 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-safaricom-green/50 focus:border-safaricom-green transition-all text-base"
             maxLength={10}
           />
+          <p className="mt-1 text-xs text-gray-500">
+            Only Safaricom numbers are supported for M-Pesa payments
+          </p>
           {phoneError && (
             <p className="mt-2 text-sm text-red-400">{phoneError}</p>
           )}

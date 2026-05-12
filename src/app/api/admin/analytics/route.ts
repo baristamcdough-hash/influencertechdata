@@ -1,7 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getTransactions } from "@/lib/db";
+import { verifyAdminAuth, unauthorizedResponse } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (!verifyAdminAuth(request)) {
+    return unauthorizedResponse();
+  }
+
   try {
     const allTransactions = getTransactions();
     const today = new Date().toISOString().split("T")[0];

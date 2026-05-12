@@ -10,6 +10,7 @@ export interface Transaction {
   resultCode: number | null;
   resultDesc: string | null;
   status: "pending" | "success" | "failed";
+  provisioningStatus?: "pending" | "provisioned" | "failed";
   createdAt: string;
   updatedAt: string;
 }

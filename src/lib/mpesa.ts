@@ -58,7 +58,15 @@ function generatePassword(timestamp: string): string {
   );
 }
 
+// Module-level OAuth token cache with TTL-based expiry.
+// Daraja tokens are valid for 3600s; we refresh at 3500s to avoid edge cases.
+let cachedToken: { token: string; expiresAt: number } | null = null;
+
 export async function getOAuthToken(): Promise<string> {
+  if (cachedToken && Date.now() < cachedToken.expiresAt) {
+    return cachedToken.token;
+  }
+
   const consumerKey = process.env.MPESA_CONSUMER_KEY || "";
   const consumerSecret = process.env.MPESA_CONSUMER_SECRET || "";
   const baseUrl = getBaseUrl();
@@ -76,7 +84,10 @@ export async function getOAuthToken(): Promise<string> {
     }
   );
 
-  return response.data.access_token;
+  const token = response.data.access_token;
+  cachedToken = { token, expiresAt: Date.now() + 3500_000 };
+
+  return token;
 }
 
 export async function initiateSTKPush(

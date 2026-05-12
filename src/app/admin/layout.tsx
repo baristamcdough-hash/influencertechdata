@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function AdminLayout({
   children,
@@ -11,19 +11,53 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  // Check for existing session on mount
+  useEffect(() => {
+    fetch("/api/admin/analytics", { credentials: "same-origin" })
+      .then((res) => {
+        if (res.ok) {
+          setIsAuthenticated(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsChecking(false));
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Basic password protection (placeholder - use proper auth in production)
-    if (password === "admin123" || password === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
-      setIsAuthenticated(true);
-      setAuthError("");
-    } else {
-      setAuthError("Invalid password.");
+    setAuthError("");
+
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+        credentials: "same-origin",
+      });
+
+      if (res.ok) {
+        setIsAuthenticated(true);
+        setPassword("");
+      } else {
+        const data = await res.json();
+        setAuthError(data.error || "Invalid password.");
+      }
+    } catch {
+      setAuthError("Login failed. Please try again.");
     }
   };
+
+  if (isChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <p className="text-gray-400">Checking session...</p>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (

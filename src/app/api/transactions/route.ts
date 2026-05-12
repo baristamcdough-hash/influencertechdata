@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTransactions } from "@/lib/db";
+import { verifyAdminAuth, unauthorizedResponse } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
+  if (!verifyAdminAuth(request)) {
+    return unauthorizedResponse();
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || undefined;

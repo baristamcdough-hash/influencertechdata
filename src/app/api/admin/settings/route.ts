@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyAdminAuth, unauthorizedResponse } from "@/lib/auth";
 
 // In-memory settings store (in production, use a secure storage mechanism)
 const settings: Record<string, string> = {
@@ -11,7 +12,10 @@ const settings: Record<string, string> = {
   MPESA_ENVIRONMENT: process.env.MPESA_ENVIRONMENT || "sandbox",
 };
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (!verifyAdminAuth(request)) {
+    return unauthorizedResponse();
+  }
   // Return settings with secrets masked
   const maskedSettings: Record<string, string> = {};
   for (const [key, value] of Object.entries(settings)) {
@@ -30,6 +34,10 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  if (!verifyAdminAuth(request)) {
+    return unauthorizedResponse();
+  }
+
   try {
     const body = await request.json();
     const { updates } = body;
