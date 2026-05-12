@@ -54,6 +54,12 @@ export default function AccountPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-white">Account</h1>
 
+      <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 max-w-md">
+        <p className="text-sm text-yellow-300">
+          Demo mode: Password is stored locally in this browser only.
+        </p>
+      </div>
+
       <div className="glass rounded-xl p-6 max-w-md">
         <h2 className="text-lg font-semibold text-white mb-4">
           Change Password

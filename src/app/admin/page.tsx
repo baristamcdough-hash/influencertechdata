@@ -39,6 +39,9 @@ export default function AdminDashboard() {
             <p className="text-sm text-gray-400 mt-1">
               When enabled, visitors see a maintenance page instead of the store.
             </p>
+            <p className="text-xs text-gray-500 mt-1">
+              Note: In demo mode, maintenance state is stored locally in this browser. Connect a backend for cross-device maintenance mode.
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <span
