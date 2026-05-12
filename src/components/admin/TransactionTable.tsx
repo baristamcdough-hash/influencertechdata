@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 
 interface Transaction {
   id: string;
@@ -15,16 +15,16 @@ interface Transaction {
   createdAt: string;
 }
 
-// When no backend is configured, skip fetching entirely (no 404s in console)
-const noBackendConfigured = !API_BASE_URL;
-
 export default function TransactionTable() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(!noBackendConfigured);
+  const [noBackend, setNoBackend] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const fetchTransactions = useCallback(() => {
+    const apiUrl = getApiBaseUrl();
+    if (!apiUrl) return () => {};
     let cancelled = false;
-    fetch(`${API_BASE_URL}/api/transactions`)
+    fetch(`${apiUrl}/api/transactions`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {
@@ -42,12 +42,18 @@ export default function TransactionTable() {
   }, []);
 
   useEffect(() => {
-    if (noBackendConfigured) return;
+    const apiUrl = getApiBaseUrl();
+    if (!apiUrl) {
+      setNoBackend(true);
+      return;
+    }
+    setNoBackend(false);
+    setLoading(true);
 
     const cleanup = fetchTransactions();
     const interval = setInterval(fetchTransactions, 5000);
     return () => {
-      cleanup();
+      if (cleanup) cleanup();
       clearInterval(interval);
     };
   }, [fetchTransactions]);
@@ -84,7 +90,7 @@ export default function TransactionTable() {
       <div className="p-4 border-b border-white/10">
         <h2 className="text-lg font-semibold text-white">Transaction Log</h2>
       </div>
-      {noBackendConfigured && (
+      {noBackend && (
         <div className="mx-4 mt-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
           No backend configured. Transaction data is unavailable in demo mode.
         </div>

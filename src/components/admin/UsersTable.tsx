@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 
 interface UserSummary {
   phoneNumber: string;
@@ -15,15 +15,16 @@ interface Transaction {
   createdAt: string;
 }
 
-const noBackendConfigured = !API_BASE_URL;
-
 export default function UsersTable() {
   const [users, setUsers] = useState<UserSummary[]>([]);
-  const [loading, setLoading] = useState(!noBackendConfigured);
+  const [noBackend, setNoBackend] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const fetchUsers = useCallback(() => {
+    const apiUrl = getApiBaseUrl();
+    if (!apiUrl) return () => {};
     let cancelled = false;
-    fetch(`${API_BASE_URL}/api/transactions`)
+    fetch(`${apiUrl}/api/transactions`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {
@@ -68,11 +69,17 @@ export default function UsersTable() {
   }, []);
 
   useEffect(() => {
-    if (noBackendConfigured) return;
+    const apiUrl = getApiBaseUrl();
+    if (!apiUrl) {
+      setNoBackend(true);
+      return;
+    }
+    setNoBackend(false);
+    setLoading(true);
 
     const cleanup = fetchUsers();
     return () => {
-      cleanup();
+      if (cleanup) cleanup();
     };
   }, [fetchUsers]);
 
@@ -89,7 +96,7 @@ export default function UsersTable() {
       <div className="p-4 border-b border-white/10">
         <h2 className="text-lg font-semibold text-white">Users</h2>
       </div>
-      {noBackendConfigured && (
+      {noBackend && (
         <div className="mx-4 mt-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
           No backend configured. User data is unavailable in demo mode.
         </div>

@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 
 interface Settings {
   [key: string]: string;
 }
-
-// When no backend is configured, skip fetching entirely (no 404s in console)
-const noBackendConfigured = !API_BASE_URL;
 
 export default function SettingsForm() {
   const [settings, setSettings] = useState<Settings>({});
@@ -20,9 +17,27 @@ export default function SettingsForm() {
     text: string;
   } | null>(null);
 
+  // Store configuration (localStorage)
+  const [tillNumber, setTillNumber] = useState("8396206");
+  const [whatsappNumber, setWhatsappNumber] = useState("254746975939");
+  const [storeMessage, setStoreMessage] = useState("");
+
+  const apiUrl = getApiBaseUrl();
+  const noBackendConfigured = !apiUrl;
+
+  useEffect(() => {
+    // Load store config from localStorage
+    const storedTill = localStorage.getItem("itd_till_number");
+    const storedWhatsapp = localStorage.getItem("itd_whatsapp_number");
+    if (storedTill) setTillNumber(storedTill);
+    if (storedWhatsapp) setWhatsappNumber(storedWhatsapp);
+  }, []);
+
   const fetchSettings = useCallback(() => {
+    const url = getApiBaseUrl();
+    if (!url) return () => {};
     let cancelled = false;
-    fetch(`${API_BASE_URL}/api/admin/settings`)
+    fetch(`${url}/api/admin/settings`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {
@@ -45,10 +60,18 @@ export default function SettingsForm() {
     return () => {
       cleanup();
     };
-  }, [fetchSettings]);
+  }, [fetchSettings, noBackendConfigured]);
+
+  const handleSaveStoreConfig = () => {
+    localStorage.setItem("itd_till_number", tillNumber);
+    localStorage.setItem("itd_whatsapp_number", whatsappNumber);
+    setStoreMessage("Store configuration saved.");
+    setTimeout(() => setStoreMessage(""), 3000);
+  };
 
   const handleSave = async () => {
-    if (noBackendConfigured) return;
+    const url = getApiBaseUrl();
+    if (!url) return;
 
     setSaving(true);
     setMessage(null);
@@ -62,7 +85,7 @@ export default function SettingsForm() {
         }
       }
 
-      const res = await fetch(`${API_BASE_URL}/api/admin/settings`, {
+      const res = await fetch(`${url}/api/admin/settings`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ updates }),
@@ -95,60 +118,102 @@ export default function SettingsForm() {
     key.includes("SECRET") || key.includes("KEY") || key.includes("PASSKEY");
 
   return (
-    <div className="glass rounded-xl p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-white">M-Pesa API Settings</h2>
+    <div className="space-y-6">
+      {/* Store Configuration (localStorage - works in demo mode) */}
+      <div className="glass rounded-xl p-6">
+        <h2 className="text-lg font-semibold text-white mb-4">Store Configuration</h2>
+        <p className="text-sm text-gray-400 mb-4">
+          These settings are stored locally and work without a backend connection.
+        </p>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm text-gray-400 mb-1">M-Pesa Till Number</label>
+            <input
+              type="text"
+              value={tillNumber}
+              onChange={(e) => setTillNumber(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-safaricom-green/50"
+              placeholder="e.g. 8396206"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-1">WhatsApp Support Number</label>
+            <input
+              type="text"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-safaricom-green/50"
+              placeholder="e.g. 254746975939"
+            />
+          </div>
+        </div>
+        {storeMessage && (
+          <p className="mt-3 text-sm text-green-400">{storeMessage}</p>
+        )}
         <button
-          onClick={() => setShowSecrets(!showSecrets)}
-          className="text-sm text-gray-400 hover:text-white transition-colors"
+          onClick={handleSaveStoreConfig}
+          className="mt-4 w-full py-3 px-4 bg-safaricom-green text-white rounded-lg font-medium hover:bg-safaricom-green/90 transition-colors"
         >
-          {showSecrets ? "Hide Secrets" : "Show Secrets"}
+          Save Store Config
         </button>
       </div>
 
-      {noBackendConfigured && (
-        <div className="mb-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
-          No backend configured. Settings cannot be loaded or saved in demo mode.
+      {/* M-Pesa API Settings (requires backend) */}
+      <div className="glass rounded-xl p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-white">M-Pesa API Settings</h2>
+          <button
+            onClick={() => setShowSecrets(!showSecrets)}
+            className="text-sm text-gray-400 hover:text-white transition-colors"
+          >
+            {showSecrets ? "Hide Secrets" : "Show Secrets"}
+          </button>
         </div>
-      )}
 
-      <div className="space-y-4">
-        {Object.entries(settingLabels).map(([key, label]) => (
-          <div key={key}>
-            <label className="block text-sm text-gray-400 mb-1">{label}</label>
-            <input
-              type={isSecret(key) && !showSecrets ? "password" : "text"}
-              value={editValues[key] || ""}
-              onChange={(e) =>
-                setEditValues((prev) => ({ ...prev, [key]: e.target.value }))
-              }
-              disabled={noBackendConfigured}
-              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-safaricom-green/50 disabled:opacity-50"
-              placeholder={`Enter ${label}`}
-            />
+        {noBackendConfigured && (
+          <div className="mb-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
+            No backend configured. Settings cannot be loaded or saved in demo mode. Configure your backend URL in the Backend page.
           </div>
-        ))}
-      </div>
+        )}
 
-      {message && (
-        <div
-          className={`mt-4 p-3 rounded-lg text-sm ${
-            message.type === "success"
-              ? "bg-green-500/20 text-green-400"
-              : "bg-red-500/20 text-red-400"
-          }`}
-        >
-          {message.text}
+        <div className="space-y-4">
+          {Object.entries(settingLabels).map(([key, label]) => (
+            <div key={key}>
+              <label className="block text-sm text-gray-400 mb-1">{label}</label>
+              <input
+                type={isSecret(key) && !showSecrets ? "password" : "text"}
+                value={editValues[key] || ""}
+                onChange={(e) =>
+                  setEditValues((prev) => ({ ...prev, [key]: e.target.value }))
+                }
+                disabled={noBackendConfigured}
+                className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-safaricom-green/50 disabled:opacity-50"
+                placeholder={`Enter ${label}`}
+              />
+            </div>
+          ))}
         </div>
-      )}
 
-      <button
-        onClick={handleSave}
-        disabled={saving || noBackendConfigured}
-        className="mt-6 w-full py-3 px-4 bg-safaricom-green text-white rounded-lg font-medium hover:bg-safaricom-green/90 transition-colors disabled:opacity-50"
-      >
-        {saving ? "Saving..." : noBackendConfigured ? "Save Unavailable (No Backend)" : "Save Settings"}
-      </button>
+        {message && (
+          <div
+            className={`mt-4 p-3 rounded-lg text-sm ${
+              message.type === "success"
+                ? "bg-green-500/20 text-green-400"
+                : "bg-red-500/20 text-red-400"
+            }`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        <button
+          onClick={handleSave}
+          disabled={saving || noBackendConfigured}
+          className="mt-6 w-full py-3 px-4 bg-safaricom-green text-white rounded-lg font-medium hover:bg-safaricom-green/90 transition-colors disabled:opacity-50"
+        >
+          {saving ? "Saving..." : noBackendConfigured ? "Save Unavailable (No Backend)" : "Save Settings"}
+        </button>
+      </div>
     </div>
   );
 }

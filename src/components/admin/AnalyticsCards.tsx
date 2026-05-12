@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { API_BASE_URL } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 
 interface Analytics {
   totalSalesToday: number;
@@ -18,17 +18,15 @@ const DEMO_ANALYTICS: Analytics = {
   successRate: 0,
 };
 
-// When no backend is configured, show placeholder data immediately (no fetch needed)
-const noBackendConfigured = !API_BASE_URL;
-
 export default function AnalyticsCards() {
-  const [analytics, setAnalytics] = useState<Analytics | null>(
-    noBackendConfigured ? DEMO_ANALYTICS : null
-  );
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [noBackend, setNoBackend] = useState(true);
 
   const fetchAnalytics = useCallback(() => {
+    const apiUrl = getApiBaseUrl();
+    if (!apiUrl) return () => {};
     let cancelled = false;
-    fetch(`${API_BASE_URL}/api/admin/analytics`)
+    fetch(`${apiUrl}/api/admin/analytics`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) setAnalytics(data);
@@ -42,12 +40,18 @@ export default function AnalyticsCards() {
   }, []);
 
   useEffect(() => {
-    if (noBackendConfigured) return;
+    const apiUrl = getApiBaseUrl();
+    if (!apiUrl) {
+      setNoBackend(true);
+      setAnalytics(DEMO_ANALYTICS);
+      return;
+    }
+    setNoBackend(false);
 
     const cleanup = fetchAnalytics();
     const interval = setInterval(fetchAnalytics, 10000);
     return () => {
-      cleanup();
+      if (cleanup) cleanup();
       clearInterval(interval);
     };
   }, [fetchAnalytics]);
@@ -90,9 +94,9 @@ export default function AnalyticsCards() {
 
   return (
     <div>
-      {noBackendConfigured && (
+      {noBackend && (
         <div className="mb-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
-          No backend configured. Showing placeholder data. Set NEXT_PUBLIC_API_URL to connect a real backend.
+          No backend configured. Showing placeholder data. Configure your backend URL in the Backend page.
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

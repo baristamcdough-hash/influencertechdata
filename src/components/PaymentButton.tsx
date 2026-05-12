@@ -3,7 +3,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { Bundle } from "@/lib/bundles";
-import { API_BASE_URL } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 import LoadingSpinner from "./LoadingSpinner";
 import SuccessAnimation from "./SuccessAnimation";
 
@@ -27,12 +27,13 @@ export default function PaymentButton({
   const pollTransactionStatus = async (transactionId: string) => {
     const maxAttempts = 30;
     const interval = 3000;
+    const apiUrl = getApiBaseUrl();
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, interval));
 
       try {
-        const res = await axios.get(`${API_BASE_URL}/api/transactions/${transactionId}`);
+        const res = await axios.get(`${apiUrl}/api/transactions/${transactionId}`);
         const { transaction } = res.data;
 
         if (transaction.status === "success") {
@@ -56,8 +57,10 @@ export default function PaymentButton({
     setIsSuccess(false);
     setError(null);
 
+    const apiUrl = getApiBaseUrl();
+
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/mpesa/stkpush`, {
+      const response = await axios.post(`${apiUrl}/api/mpesa/stkpush`, {
         phone,
         giftPhone: giftPhone || undefined,
         bundleId: selectedBundle.id,
