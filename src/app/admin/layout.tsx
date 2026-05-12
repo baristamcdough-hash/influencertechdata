@@ -7,6 +7,12 @@ import { API_BASE_URL } from "@/lib/config";
 
 const AUTH_STORAGE_KEY = "itd_admin_auth";
 
+// Demo mode authentication: When no backend is configured (API_BASE_URL is empty),
+// login accepts a hardcoded password ("admin") and stores auth state in localStorage.
+// This is intentional for the static demo deployment on GitHub Pages - the admin panel
+// does not expose any sensitive data without a real backend, so this provides a
+// lightweight gate for the demo UI without requiring server-side auth infrastructure.
+
 export default function AdminLayout({
   children,
 }: {

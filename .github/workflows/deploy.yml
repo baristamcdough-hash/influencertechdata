@@ -29,6 +29,11 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+        # To connect a real backend, add NEXT_PUBLIC_API_URL as a repository secret
+        # or environment variable pointing to your API server (e.g., https://api.example.com).
+        # Next.js inlines NEXT_PUBLIC_* vars at build time, so the value must be set here.
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || '' }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

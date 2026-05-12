@@ -15,9 +15,12 @@ interface Transaction {
   createdAt: string;
 }
 
+// When no backend is configured, skip fetching entirely (no 404s in console)
+const noBackendConfigured = !API_BASE_URL;
+
 export default function TransactionTable() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!noBackendConfigured);
 
   const fetchTransactions = useCallback(() => {
     let cancelled = false;
@@ -39,6 +42,8 @@ export default function TransactionTable() {
   }, []);
 
   useEffect(() => {
+    if (noBackendConfigured) return;
+
     const cleanup = fetchTransactions();
     const interval = setInterval(fetchTransactions, 5000);
     return () => {
@@ -79,6 +84,11 @@ export default function TransactionTable() {
       <div className="p-4 border-b border-white/10">
         <h2 className="text-lg font-semibold text-white">Transaction Log</h2>
       </div>
+      {noBackendConfigured && (
+        <div className="mx-4 mt-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
+          No backend configured. Transaction data is unavailable in demo mode.
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

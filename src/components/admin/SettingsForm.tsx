@@ -7,6 +7,9 @@ interface Settings {
   [key: string]: string;
 }
 
+// When no backend is configured, skip fetching entirely (no 404s in console)
+const noBackendConfigured = !API_BASE_URL;
+
 export default function SettingsForm() {
   const [settings, setSettings] = useState<Settings>({});
   const [editValues, setEditValues] = useState<Settings>({});
@@ -36,6 +39,8 @@ export default function SettingsForm() {
   }, []);
 
   useEffect(() => {
+    if (noBackendConfigured) return;
+
     const cleanup = fetchSettings();
     return () => {
       cleanup();
@@ -43,6 +48,8 @@ export default function SettingsForm() {
   }, [fetchSettings]);
 
   const handleSave = async () => {
+    if (noBackendConfigured) return;
+
     setSaving(true);
     setMessage(null);
 
@@ -99,6 +106,12 @@ export default function SettingsForm() {
         </button>
       </div>
 
+      {noBackendConfigured && (
+        <div className="mb-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-sm">
+          No backend configured. Settings cannot be loaded or saved in demo mode.
+        </div>
+      )}
+
       <div className="space-y-4">
         {Object.entries(settingLabels).map(([key, label]) => (
           <div key={key}>
@@ -109,7 +122,8 @@ export default function SettingsForm() {
               onChange={(e) =>
                 setEditValues((prev) => ({ ...prev, [key]: e.target.value }))
               }
-              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-safaricom-green/50"
+              disabled={noBackendConfigured}
+              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-safaricom-green/50 disabled:opacity-50"
               placeholder={`Enter ${label}`}
             />
           </div>
@@ -130,10 +144,10 @@ export default function SettingsForm() {
 
       <button
         onClick={handleSave}
-        disabled={saving}
+        disabled={saving || noBackendConfigured}
         className="mt-6 w-full py-3 px-4 bg-safaricom-green text-white rounded-lg font-medium hover:bg-safaricom-green/90 transition-colors disabled:opacity-50"
       >
-        {saving ? "Saving..." : "Save Settings"}
+        {saving ? "Saving..." : noBackendConfigured ? "Save Unavailable (No Backend)" : "Save Settings"}
       </button>
     </div>
   );
