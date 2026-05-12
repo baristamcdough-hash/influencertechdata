@@ -1,10 +1,27 @@
+"use client";
+
+import { useState } from "react";
 import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import TrustBadge from "@/components/TrustBadge";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import MaintenancePage from "@/components/MaintenancePage";
+
+const MAINTENANCE_KEY = "itd_maintenance_mode";
 
 export default function Home() {
+  const [isMaintenanceMode] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem(MAINTENANCE_KEY) === "true";
+    }
+    return false;
+  });
+
+  if (isMaintenanceMode) {
+    return <MaintenancePage />;
+  }
+
   return (
     <>
       <div className="w-full bg-safaricom-green overflow-hidden">

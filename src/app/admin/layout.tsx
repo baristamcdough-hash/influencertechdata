@@ -6,6 +6,7 @@ import { useState } from "react";
 import { API_BASE_URL } from "@/lib/config";
 
 const AUTH_STORAGE_KEY = "itd_admin_auth";
+const PASSWORD_STORAGE_KEY = "itd_admin_password";
 
 // Demo mode authentication: When no backend is configured (API_BASE_URL is empty),
 // login accepts a hardcoded password ("admin") and stores auth state in localStorage.
@@ -27,8 +28,6 @@ export default function AdminLayout({
   });
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
-
-  // No effect needed - state is initialized from localStorage directly
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,8 +55,10 @@ export default function AdminLayout({
         setAuthError("Login failed. Please try again.");
       }
     } else {
-      // Demo mode: allow hardcoded password when no backend is available
-      if (password === "admin") {
+      // Demo mode: check localStorage for custom password first, fall back to "admin"
+      const storedPassword =
+        localStorage.getItem(PASSWORD_STORAGE_KEY) || "admin";
+      if (password === storedPassword) {
         localStorage.setItem(AUTH_STORAGE_KEY, "true");
         setIsAuthenticated(true);
         setPassword("");
@@ -102,6 +103,8 @@ export default function AdminLayout({
   const navItems = [
     { href: "/admin", label: "Dashboard" },
     { href: "/admin/settings", label: "Settings" },
+    { href: "/admin/users", label: "Users" },
+    { href: "/admin/account", label: "Account" },
   ];
 
   return (
@@ -140,13 +143,13 @@ export default function AdminLayout({
       {/* Mobile header */}
       <div className="md:hidden fixed top-0 left-0 right-0 glass border-b border-white/10 p-3 z-50">
         <div className="flex items-center justify-between">
-          <h1 className="text-sm font-bold text-white">ITD Admin</h1>
-          <div className="flex gap-2">
+          <h1 className="text-sm font-bold text-white shrink-0">ITD Admin</h1>
+          <div className="flex gap-1 overflow-x-auto ml-3">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1 rounded-lg text-xs ${
+                className={`px-3 py-1 rounded-lg text-xs whitespace-nowrap shrink-0 ${
                   pathname === item.href
                     ? "bg-safaricom-green/20 text-safaricom-green"
                     : "text-gray-400"
